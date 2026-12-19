@@ -97,6 +97,7 @@
           '<li>Tocca la risposta: vedi subito se è giusta e dopo un secondo passi alla domanda successiva.</li>' +
           '<li>Alla fine trovi il punteggio e il riepilogo degli errori con le spiegazioni.</li>' +
         '</ul>' +
+        (C.argomenti ? '<div class="tq-arg"><p class="tq-links-tit">🎯 Su cosa vuoi esercitarti?</p><div class="tq-arg-list" id="argList"></div></div>' : '') +
         '<div class="tq-links" id="links"></div>' +
         '<div class="tq-legal" role="note"><strong>⚖️ Avviso legale — Riproduzione vietata</strong><p id="legal"></p></div>' +
         '<div class="tq-note" id="note"></div>' +
@@ -151,6 +152,20 @@
   $("#cS").textContent = SOGLIA + "%";
   $("#legal").textContent = AVVISO;
   if (C.nota) $("#note").textContent = C.nota; else $("#note").remove();
+  var ARG = "";
+  if (C.argomenti) {
+    var al = $("#argList");
+    [{ id: "", etichetta: C.etichettaTutti || "Tutti gli argomenti" }].concat(C.argomenti).forEach(function (a) {
+      var b = el("button", "tq-arg-b" + (a.id === "" ? " on" : ""), a.etichetta);
+      b.type = "button"; b.setAttribute("aria-pressed", a.id === "" ? "true" : "false");
+      b.addEventListener("click", function () {
+        ARG = a.id;
+        al.querySelectorAll("button").forEach(function (x) { x.classList.remove("on"); x.setAttribute("aria-pressed", "false"); });
+        b.classList.add("on"); b.setAttribute("aria-pressed", "true");
+      });
+      al.appendChild(b);
+    });
+  }
   if (C.teoria) { var bt = $("#bTeoria"); bt.href = C.teoria; bt.classList.remove("hidden"); }
   if (C.collegamenti && C.collegamenti.length) {
     var lk = $("#links");
@@ -215,13 +230,14 @@
   }
 
   function avvia() {
-    var scelte;
+    var scelte, pool = C.domande;
+    if (C.argomenti && ARG) pool = C.domande.filter(function (q) { return q.a === ARG; });
     if (LIV) {
       scelte = [];
       Object.keys(LIV).forEach(function (k) {
-        scelte = scelte.concat(mescola(C.domande.filter(function (q) { return q.l === k; })).slice(0, LIV[k].n));
+        scelte = scelte.concat(mescola(pool.filter(function (q) { return q.l === k; })).slice(0, LIV[k].n));
       });
-    } else scelte = mescola(C.domande).slice(0, N);
+    } else scelte = mescola(pool).slice(0, N);
     domande = scelte.map(function (q) {
       var opz = q.r.map(function (t, k) { return { t: t, giusta: k === 0 }; });
       return { d: q.d, s: q.s, rif: q.rif, l: q.l, opz: mescola(opz) };
